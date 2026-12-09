@@ -55,8 +55,8 @@ describe('logging middleware', () => {
     expect(logRequest).toHaveBeenCalledWith('POST', '/api/register', 201, expect.any(Number))
   })
 
-  it('skips health checks and static assets', async () => {
-    for (const url of ['/api/health', '/_nuxt/app.js', '/favicon.ico']) {
+  it('skips probe endpoints and static assets', async () => {
+    for (const url of ['/api/health', '/api/ready', '/_nuxt/app.js', '/favicon.ico']) {
       const { event, res } = makeEvent({ url })
       await logging(event)
       res.emit('finish')

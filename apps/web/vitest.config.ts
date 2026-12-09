@@ -12,6 +12,7 @@ export default defineConfig({
         'server/utils/ratelimit.ts',
         'server/middleware/**',
         'server/api/health.get.ts',
+        'server/api/ready.get.ts',
         'server/api/register.post.ts',
       ],
       // Floors: measured coverage rounded down to the nearest 5%
