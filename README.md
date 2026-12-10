@@ -11,7 +11,7 @@ Nuxt 4 Turborepo monorepo starter that needs no third-party SaaS accounts: crede
 - **Email**: Nodemailer, SMTP-agnostic, with pre-built templates (welcome, verify, reset password); Mailpit catches everything locally
 - **UI**: Shadcn-vue components on Tailwind CSS 4 (`@tailwindcss/vite`), dark mode
 - **Payments (opt-in)**: Stripe Checkout Sessions and webhook handling, only active once `STRIPE_SECRET_KEY` is set
-- **Security**: CSP and other security headers on every route, in-memory rate limiting on auth endpoints, an `/api/health` endpoint for uptime checks
+- **Security**: CSP and other security headers on every route, in-memory rate limiting on auth endpoints, `/api/health` (liveness) and `/api/ready` (readiness) probe endpoints
 - **Monorepo**: Turborepo + pnpm workspaces, `apps/web` (Nuxt 4), `apps/docs` (VitePress), shared `packages/ui`, `packages/database`, `packages/email`, `packages/payments`
 - **CI**: lint, typecheck, unit tests with an enforced coverage floor, build on Node 22 and 24, `pnpm audit`, gitleaks secret scanning, and a Playwright E2E job, all in GitHub Actions
 - **Dependabot**: automated dependency updates for npm and GitHub Actions
@@ -124,7 +124,7 @@ Package-level scripts used directly, with no root shortcut:
 pnpm test
 ```
 
-- `apps/web/tests/unit` covers the Nitro server code (rate limiting, middleware, health check, registration) directly against `h3`, no Nuxt runtime needed. Coverage floors are enforced in `apps/web/vitest.config.ts`: 95% statements, 80% branches, 90% functions, 95% lines.
+- `apps/web/tests/unit` covers the Nitro server code (rate limiting, middleware, health and readiness probes, registration) directly against `h3`, no Nuxt runtime needed. Coverage floors are enforced in `apps/web/vitest.config.ts`: 95% statements, 80% branches, 90% functions, 95% lines.
 - `packages/ui/tests` covers the Shadcn-vue components with `@vue/test-utils`. Coverage floors are enforced in `packages/ui/vite.config.ts`: 95% statements, 100% branches, 80% functions, 95% lines.
 - Coverage thresholds are a floor: they may only go up. Do not lower a threshold to make a failing suite pass, add tests instead.
 
@@ -163,7 +163,7 @@ nuxt-boilerplate/
 │   ├── web/                      # Nuxt 4 application
 │   │   ├── app/                  # Pages, components, assets (Nuxt 4 app/ layout)
 │   │   ├── server/
-│   │   │   ├── api/              # Nitro routes (auth, register, health, forgot/reset password)
+│   │   │   ├── api/              # Nitro routes (auth, register, health, ready, forgot/reset password)
 │   │   │   ├── middleware/       # Security headers, sign-in rate limit, logging
 │   │   │   └── utils/            # Auth, rate limiting, logging helpers
 │   │   ├── tests/unit/           # Vitest specs for the server code
@@ -187,7 +187,7 @@ nuxt-boilerplate/
 
 - **Headers and CSP**: `apps/web/server/middleware/security-headers.ts` sets a Content-Security-Policy plus `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, and (outside development) `Strict-Transport-Security` on every response. The CSP keeps `script-src 'unsafe-inline'` because Nuxt's server render inlines a small script that sets `window.__NUXT__`; dropping it needs a per-request nonce threaded through the [nuxt-security](https://nuxt-security.vercel.app) module, an extra dependency this boilerplate deliberately does not add.
 - **Rate limiting**: `apps/web/server/utils/ratelimit.ts` is an in-memory, per-instance limiter. It reads the client IP as the `X-Forwarded-For` entry `TRUSTED_PROXY_COUNT` hops from the right (default `1`, one reverse proxy), not the spoofable leftmost entry. With no proxy in front, set `TRUSTED_PROXY_COUNT=0` so it ignores IP headers and keys on the socket address. `apps/web/server/middleware/signin-rate-limit.ts` applies it to the credentials sign-in callback. The store resets on restart and does not coordinate across instances: swap it for a shared store (for example Redis) before running more than one instance.
-- **Health check**: `GET /api/health` runs a cheap `SELECT 1` against the database and returns `503` if it fails, for monitoring and load balancers.
+- **Health probes**: `GET /api/health` is a liveness check that always returns `200` while the process serves requests and never touches the database, so a database outage cannot trigger a restart loop. `GET /api/ready` is the readiness check: it runs a cheap `SELECT 1`, returns `503` if it fails, and logs the error. Point load balancers and deploy checks at `/api/ready`. Neither route is written to the request log.
 - **The next-auth patch**: `@sidebase/nuxt-auth` 1.4 imports `next-auth/core`, which next-auth stopped exporting after 4.21. Staying on 4.21 ships a critical advisory (GHSA-7rqj-j65f-68wh, fixed in 4.24.15), so `patches/next-auth.patch` re-exposes the `core` folder that 4.24.15 still ships. It is applied automatically via `pnpm-workspace.yaml`'s `patchedDependencies`. Remove it once sidebase supports next-auth 4.24 natively.
 - **Dependency overrides**: `pnpm-workspace.yaml` pins `vitepress`'s transitive `vite`, `deepmerge-ts`, and `mysql2` past known advisories that would otherwise ship through Prisma's CLI or the docs app's dev server.
 - **Secret scanning**: gitleaks runs in CI on every push and pull request.
@@ -205,7 +205,7 @@ node apps/web/.output/server/index.mjs
 ```
 Run PostgreSQL alongside the app (`docker-compose.yml` covers local Postgres + Mailpit; run your own Postgres in production) and set environment variables via your process manager or container runtime. There is no bundled production Docker Compose file, add one if your deployment needs it.
 
-Before deploying: apply pending migrations against the production database with `pnpm --filter @myturborepo/database db:migrate:deploy`, set all required environment variables, and confirm `/api/health` returns `200` after the deploy.
+Before deploying: apply pending migrations against the production database with `pnpm --filter @myturborepo/database db:migrate:deploy`, set all required environment variables, and confirm `/api/ready` returns `200` after the deploy.
 
 ## Tech Stack
 

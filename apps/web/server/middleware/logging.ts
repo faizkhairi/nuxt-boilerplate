@@ -19,11 +19,12 @@ export default defineEventHandler((event) => {
     const duration = Date.now() - startTime
     const statusCode = event.node.res.statusCode
 
-    // Skip logging for static assets and health checks
+    // Skip logging for static assets and probe endpoints
     if (
       !url.startsWith('/_nuxt/') &&
       !url.startsWith('/favicon') &&
-      !url.startsWith('/api/health')
+      !url.startsWith('/api/health') &&
+      !url.startsWith('/api/ready')
     ) {
       logRequest(method, url, statusCode, duration)
     }

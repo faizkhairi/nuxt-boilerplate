@@ -11,19 +11,19 @@ beforeEach(() => {
 })
 
 describe('GET /api/health', () => {
-  it('returns ok when the database answers', async () => {
-    queryRaw.mockResolvedValue([{ ok: 1 }])
+  it('returns ok without touching the database', async () => {
     const { event, res } = makeEvent({ url: '/api/health' })
 
     expect(await health(event)).toEqual({ status: 'ok' })
     expect(res.statusCode).toBe(200)
+    expect(queryRaw).not.toHaveBeenCalled()
   })
 
-  it('returns 503 when the database is unreachable', async () => {
+  it('stays 200 while the database is down', async () => {
     queryRaw.mockRejectedValue(new Error('connect ECONNREFUSED'))
     const { event, res } = makeEvent({ url: '/api/health' })
 
-    expect(await health(event)).toEqual({ status: 'error' })
-    expect(res.statusCode).toBe(503)
+    expect(await health(event)).toEqual({ status: 'ok' })
+    expect(res.statusCode).toBe(200)
   })
 })

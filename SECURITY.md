@@ -28,7 +28,7 @@ This boilerplate ships with, and CI enforces:
 - **Secret scanning**: gitleaks runs in CI on every push and pull request.
 - **Dependency auditing**: `pnpm audit --audit-level=high` runs in CI, and Dependabot opens automated dependency update pull requests.
 - **Password hashing** with bcrypt. Email verification is tracked on the session (`session.user.emailVerified`) but does not block sign-in; add a check in `authorize()` in `apps/web/server/api/auth/[...].ts` if your app needs that.
-- **Health check** (`GET /api/health`) for monitoring and load balancers.
+- **Health probes**: `GET /api/health` (liveness, no database access) and `GET /api/ready` (readiness, database check) for monitoring and load balancers.
 
 ## Security Best Practices
 

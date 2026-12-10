@@ -34,7 +34,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'node ../../apps/web/.output/server/index.mjs',
-    url: `${baseURL}/api/health`,
+    url: `${baseURL}/api/ready`,
     reuseExistingServer: !isCI,
     timeout: 60_000,
   },

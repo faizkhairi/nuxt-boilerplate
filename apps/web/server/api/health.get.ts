@@ -1,21 +1,12 @@
-import { defineEventHandler, setResponseStatus } from 'h3'
-import { prisma } from '@myturborepo/database'
+import { defineEventHandler } from 'h3'
 
 /**
  * GET /api/health
  *
- * Health check for monitoring and load balancers.
- * Runs a cheap query to confirm the database is reachable.
+ * Liveness probe: answers 200 while the process is serving requests.
+ * It never touches the database, so a database outage cannot make an
+ * orchestrator restart a healthy process. Use /api/ready for dependency checks.
  *
  * @returns {200} { status: "ok" }
- * @returns {503} { status: "error" } - database connection failed
  */
-export default defineEventHandler(async (event) => {
-  try {
-    await prisma.$queryRaw`SELECT 1`
-    return { status: 'ok' }
-  } catch {
-    setResponseStatus(event, 503)
-    return { status: 'error' }
-  }
-})
+export default defineEventHandler(() => ({ status: 'ok' }))
