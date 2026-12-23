@@ -31,7 +31,10 @@ updates:
           - "*"
 
   - package-ecosystem: github-actions
-    directory: "/"
+    # "/" skips subfolders, so the composite action needs its own entry
+    directories:
+      - "/"
+      - "/.github/workflows/setup"
     schedule:
       interval: monthly
     open-pull-requests-limit: 2
