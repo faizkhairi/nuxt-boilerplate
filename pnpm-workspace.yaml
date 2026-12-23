@@ -22,7 +22,8 @@ overrides:
   # GHSA-3f6p-5ww8-9rcr: mysql2 <3.22.0 leaks credentials via an auth
   # plugin downgrade. Pulled in by Prisma's CLI even though this project
   # uses the Postgres adapter.
-  mysql2: ^3.22.0
+  # Floor raised to 3.25.0 for the later mysql2 advisory on <=3.24.6.
+  mysql2: ^3.25.0
   # GHSA-c475-qrg2-pj4r: basic-ftp <6.2.1 quadratic-time DoS in Client.list().
   # Pulled in by release-it's proxy-agent chain (get-uri pins ^5.3.1).
   basic-ftp: ^6.2.1
@@ -46,6 +47,11 @@ overrides:
   # minimatch ^11 support and sits inside @nuxt/eslint-config's ^4.17.1 range.
   # 4.19.x is skipped for now (published inside the 7 day cooldown).
   eslint-plugin-import-x: ~4.18.1
+  # GHSA-wp8c-jm64-5g84: parse5 <8.1.1. jsdom allows ^8, so this only raises the floor.
+  parse5@^8: ^8.1.1
+  # GHSA-rxp7-6hxx-x8q5 and GHSA-67xj-gfww-g738: lockfile floors.
+  ip-address@^10: ^10.7.4
+  postcss-selector-parser@^7: ^7.1.8
 
 # @sidebase/nuxt-auth 1.4.0 imports `next-auth/core`, which next-auth stopped
 # exporting after 4.21. Staying on 4.21 ships a critical advisory
