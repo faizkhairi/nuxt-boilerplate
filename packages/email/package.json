@@ -13,11 +13,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "nodemailer": "^10.6.3"
+    "nodemailer": "^10.6.8"
   },
   "devDependencies": {
     "@myturborepo/tsconfig": "workspace:*",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "@types/nodemailer": "^8.0.2",
     "typescript": "~6.0.3"
   }
